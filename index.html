@@ -1,4 +1,102 @@
 <!DOCTYPE html>
+<style>
+  header, .header, .top-bar, .app-header, [class*="header"], [class*="navbar"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  @keyframes ckCopyPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(0.94); }
+    75% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  @keyframes ckToastIn {
+    0% { opacity: 0; transform: translate(-50%, -14px) scale(0.9); }
+    100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
+  .ck-copied-anim {
+    animation: ckCopyPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    outline: 1.5px solid #30d158 !important;
+  }
+  #ck-copy-toast {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 16px) + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1c1c1e;
+    color: #ffffff;
+    border: 1px solid rgba(48, 209, 88, 0.45);
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    z-index: 999999;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  #ck-copy-toast.show {
+    display: flex;
+    animation: ckToastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+</style>
+<script>
+(function () {
+  let lastClicked = null;
+  document.addEventListener('pointerdown', function (e) {
+    lastClicked = e.target.closest('button, [onclick], .vault-item, .card, a, div');
+  }, true);
+
+  function triggerCopyFX() {
+    if (navigator.vibrate) navigator.vibrate(15);
+    if (lastClicked) {
+      lastClicked.classList.remove('ck-copied-anim');
+      void lastClicked.offsetWidth;
+      lastClicked.classList.add('ck-copied-anim');
+      setTimeout(function () { if (lastClicked) lastClicked.classList.remove('ck-copied-anim'); }, 700);
+    }
+    let toast = document.getElementById('ck-copy-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'ck-copy-toast';
+      toast.innerHTML = '<span style="color:#30d158;font-weight:800;">✓</span><span>Kopyalandı</span>';
+      document.body.appendChild(toast);
+    }
+    toast.classList.remove('show');
+    void toast.offsetWidth;
+    toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toast.classList.remove('show'); }, 1400);
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    const origWrite = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = function (text) {
+      triggerCopyFX();
+      return origWrite(text);
+    };
+  }
+  document.addEventListener('copy', triggerCopyFX);
+
+  window.addEventListener('DOMContentLoaded', function () {
+    const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (statusMeta) statusMeta.setAttribute('content', 'default');
+
+    document.querySelectorAll('header, [class*="header"], [class*="top"]').forEach(function (el) {
+      const st = getComputedStyle(el);
+      if (st.position === 'sticky' || st.position === 'fixed') {
+        el.style.backdropFilter = 'none';
+        el.style.webkitBackdropFilter = 'none';
+        const m = st.backgroundColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (m) el.style.backgroundColor = 'rgb(' + m[1] + ',' + m[2] + ',' + m[3] + ')';
+      }
+    });
+  });
+})();
+</script>
 <html lang="tr" class="dark">
 <head>
     <meta charset="UTF-8">
